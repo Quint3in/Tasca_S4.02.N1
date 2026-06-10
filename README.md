@@ -3,8 +3,6 @@
 ## Description
 REST API built with Spring Boot to manage fruits. The project follows best practices: DTOs for input/output, Bean Validation for request validation, and a GlobalExceptionHandler for centralized error handling. Development follows a TDD approach (tests before implementation).
 
-Currently the createFruit endpoint is fully implemented. The architecture has been adapted to support multiple repository adapters (JPA and in-memory).
-
 ## Architecture (Port & Adapters)
 - FruitRepository: domain interface (port) defining the persistence operations used by the service.
 - JpaFruitRepositoryAdapter: adapter that delegates to the Spring Data repository (IFruitRepository extends JpaRepository).
@@ -58,5 +56,3 @@ docker build -t fruit-api:latest .
 # Run container
 docker run -p 8080:8080 fruit-api:latest
 ```
-
-If you want, I can add a line-by-line explanation of the Dockerfile and an example docker-compose file for development.

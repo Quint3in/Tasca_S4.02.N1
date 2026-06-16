@@ -10,6 +10,9 @@ public record CreateFruitCommand(
 
         @NotNull(message = "Fruit weight is required")
         @Positive(message = "Fruit weight must be positive")
-        Integer weightInKilos
+        Integer weightInKilos,
+
+        @NotNull(message = "Provider ID is required")
+        Long providerId
 ) {
 }

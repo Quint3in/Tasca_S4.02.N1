@@ -8,6 +8,9 @@ import cat.itacademy.s04.t02.n01.fruit_api_h2.exceptions.FruitNotFoundException;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.exceptions.FruitValidationException;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.models.Fruit;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.repositories.FruitRepository;
+import cat.itacademy.s04.t02.n02.fruit.exceptions.ProviderNotFoundException;
+import cat.itacademy.s04.t02.n02.fruit.models.Provider;
+import cat.itacademy.s04.t02.n02.fruit.repositories.ProviderRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,9 +19,11 @@ import java.util.List;
 public class FruitService implements IFruitService {
 
     private final FruitRepository fruitRepository;
+    private final ProviderRepository providerRepository;
 
-    public FruitService(FruitRepository fruitRepository) {
+    public FruitService(FruitRepository fruitRepository, ProviderRepository providerRepository) {
         this.fruitRepository = fruitRepository;
+        this.providerRepository = providerRepository;
     }
 
     @Override
@@ -27,7 +32,10 @@ public class FruitService implements IFruitService {
             throw new FruitValidationException("New fruit cannot be null.");
         }
 
-        Fruit fruit = new Fruit(request.name(), request.weightInKilos());
+        Provider provider = providerRepository.findById(request.providerId())
+                .orElseThrow(() -> new ProviderNotFoundException(request.providerId()));
+
+        Fruit fruit = new Fruit(request.name(), request.weightInKilos(), provider);
         Fruit savedFruit = fruitRepository.save(fruit);
 
         return new FruitQuery(

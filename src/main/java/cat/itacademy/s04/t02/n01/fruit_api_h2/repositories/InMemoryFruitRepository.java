@@ -27,7 +27,7 @@ public class InMemoryFruitRepository implements FruitRepository {
         if (id == null) {
             id = idGenerator.incrementAndGet();
         }
-        Fruit toStore = new Fruit(id, fruit.getName(), fruit.getWeightInKilos());
+        Fruit toStore = new Fruit(id, fruit.getName(), fruit.getWeightInKilos(), fruit.getProvider());
         store.put(id, toStore);
         return toStore;
     }

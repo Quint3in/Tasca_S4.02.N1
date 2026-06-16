@@ -2,12 +2,14 @@ package cat.itacademy.s04.t02.n01.fruit_api_h2.repositories;
 
 import cat.itacademy.s04.t02.n01.fruit_api_h2.models.Fruit;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
 @Repository
+@Profile("!inmemory")
 public class JpaFruitRepositoryAdapter implements FruitRepository {
 
     private final IFruitRepository jpaRepository;

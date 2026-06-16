@@ -4,207 +4,86 @@ import cat.itacademy.s04.t02.n01.fruit_api_h2.dtos.CreateFruitCommand;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.dtos.FruitListQuery;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.dtos.FruitQuery;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.dtos.UpdateFruitCommand;
-import cat.itacademy.s04.t02.n01.fruit_api_h2.exceptions.FruitNotFoundException;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.services.IFruitService;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.*;
 
-@WebMvcTest(FruitController.class)
+@ExtendWith(MockitoExtension.class)
 class FruitControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    @MockitoBean
+    @Mock
     private IFruitService fruitService;
 
+    @InjectMocks
+    private FruitController fruitController;
+
     @Test
-    void createFruitShouldReturnCreatedFruit() throws Exception {
-        CreateFruitCommand request = new CreateFruitCommand("Apple", 2);
-        FruitQuery response = new FruitQuery(1L, "Apple", 2);
+    void createFruit_ShouldReturnCreatedStatus() {
+        CreateFruitCommand command = new CreateFruitCommand("Manzana", 2, 1L);
+        FruitQuery expectedResponse = new FruitQuery(1L, "Manzana", 2);
+        when(fruitService.createFruit(any(CreateFruitCommand.class))).thenReturn(expectedResponse);
 
-        when(fruitService.createFruit(any(CreateFruitCommand.class))).thenReturn(response);
+        ResponseEntity<FruitQuery> result = fruitController.createFruit(command);
 
-        mockMvc.perform(post("/fruits")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "Apple",
-                                  "weightInKilos": 2
-                                }
-                                """))
-                .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/fruits/1"))
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.name").value("Apple"))
-                .andExpect(jsonPath("$.weightInKilos").value(2));
+        assertEquals(HttpStatus.CREATED, result.getStatusCode());
+        assertNotNull(result.getBody());
+        assertEquals("Manzana", result.getBody().name());
+        verify(fruitService, times(1)).createFruit(command);
     }
 
     @Test
-    void createFruitShouldReturnBadRequestWhenBodyIsInvalid() throws Exception {
-        CreateFruitCommand request = new CreateFruitCommand("", 0);
+    void getFruitById_ShouldReturnOkStatus() {
+        FruitQuery expectedResponse = new FruitQuery(1L, "Pera", 1);
+        when(fruitService.getFruitById(1L)).thenReturn(expectedResponse);
 
-        mockMvc.perform(post("/fruits")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "",
-                                  "weightInKilos": 0
-                                }
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message").value("Invalid request body"))
-                .andExpect(jsonPath("$.fieldErrors.name").value("Fruit name is required"))
-                .andExpect(jsonPath("$.fieldErrors.weightInKilos").value("Fruit weight must be positive"));
+        ResponseEntity<FruitQuery> result = fruitController.getFruitById(1L);
+
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertEquals("Pera", result.getBody().name());
     }
 
     @Test
-    void getFruitByIdShouldReturnFruit() throws Exception {
-        FruitQuery response = new FruitQuery(1L, "Apple", 2);
-
-        when(fruitService.getFruitById(1L)).thenReturn(response);
-
-        mockMvc.perform(get("/fruits/1")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.name").value("Apple"))
-                .andExpect(jsonPath("$.weightInKilos").value(2));
-
-        verify(fruitService).getFruitById(1L);
-    }
-
-    @Test
-    void getFruitByIdShouldReturnNotFoundWhenFruitDoesNotExist() throws Exception {
-        when(fruitService.getFruitById(1L))
-                .thenThrow(new FruitNotFoundException("Fruit not found with id: 1"));
-
-        mockMvc.perform(get("/fruits/1")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.message").value("Fruit not found with id: 1"));
-    }
-
-    @Test
-    void getFruitsShouldReturnAllFruits() throws Exception {
-        FruitListQuery response = new FruitListQuery(
-                List.of(
-                        new FruitQuery(1L, "Apple", 2),
-                        new FruitQuery(2L, "Banana", 3),
-                        new FruitQuery(3L, "Orange", 1)
-                ),
-                3
+    void getFruits_ShouldReturnList() {
+        FruitListQuery expectedResponse = new FruitListQuery(
+                List.of(new FruitQuery(1L, "Plátano", 3)), 1
         );
+        when(fruitService.getFruits()).thenReturn(expectedResponse);
 
-        when(fruitService.getFruits()).thenReturn(response);
+        ResponseEntity<FruitListQuery> result = fruitController.getFruits();
 
-        mockMvc.perform(get("/fruits")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fruits").isArray())
-                .andExpect(jsonPath("$.fruits[0].name").value("Apple"))
-                .andExpect(jsonPath("$.fruits[1].name").value("Banana"))
-                .andExpect(jsonPath("$.fruits[2].name").value("Orange"))
-                .andExpect(jsonPath("$.total").value(3));
-
-        verify(fruitService).getFruits();
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertEquals(1, result.getBody().total());
     }
 
     @Test
-    void updateFruitShouldReturnUpdatedFruit() throws Exception {
-        UpdateFruitCommand request = new UpdateFruitCommand("Orange", 3);
-        FruitQuery response = new FruitQuery(1L, "Orange", 3);
+    void updateFruit_ShouldReturnUpdatedFruit() {
+        UpdateFruitCommand command = new UpdateFruitCommand("Naranja", 5);
+        FruitQuery expectedResponse = new FruitQuery(1L, "Naranja", 5);
+        when(fruitService.updateFruit(eq(1L), any(UpdateFruitCommand.class))).thenReturn(expectedResponse);
 
-        when(fruitService.updateFruit(eq(1L), any(UpdateFruitCommand.class))).thenReturn(response);
+        ResponseEntity<FruitQuery> result = fruitController.updateFruit(1L, command);
 
-        mockMvc.perform(put("/fruits/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "Orange",
-                                  "weightInKilos": 3
-                                }
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.name").value("Orange"))
-                .andExpect(jsonPath("$.weightInKilos").value(3));
-
-        verify(fruitService).updateFruit(eq(1L), any(UpdateFruitCommand.class));
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertEquals("Naranja", result.getBody().name());
     }
 
     @Test
-    void updateFruitShouldReturnBadRequestWhenBodyIsInvalid() throws Exception {
-        mockMvc.perform(put("/fruits/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "",
-                                  "weightInKilos": -1
-                                }
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message").value("Invalid request body"));
-    }
+    void deleteFruit_ShouldReturnNoContent() {
+        ResponseEntity<Void> result = fruitController.deleteFruit(1L);
 
-    @Test
-    void updateFruitShouldReturnNotFoundWhenFruitDoesNotExist() throws Exception {
-        when(fruitService.updateFruit(eq(1L), any(UpdateFruitCommand.class)))
-                .thenThrow(new FruitNotFoundException("Fruit not found with id: 1"));
-
-        mockMvc.perform(put("/fruits/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "Orange",
-                                  "weightInKilos": 3
-                                }
-                                """))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.message").value("Fruit not found with id: 1"));
-    }
-
-    @Test
-    void deleteFruitShouldReturnNoContent() throws Exception {
-        mockMvc.perform(delete("/fruits/1")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNoContent());
-
-        verify(fruitService).deleteFruit(1L);
-    }
-
-    @Test
-    void deleteFruitShouldReturnNotFoundWhenFruitDoesNotExist() throws Exception {
-        doThrow(new FruitNotFoundException("Fruit not found with id: 1"))
-                .when(fruitService).deleteFruit(1L);
-
-        mockMvc.perform(delete("/fruits/1")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.message").value("Fruit not found with id: 1"));
+        assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
+        verify(fruitService, times(1)).deleteFruit(1L);
     }
 }

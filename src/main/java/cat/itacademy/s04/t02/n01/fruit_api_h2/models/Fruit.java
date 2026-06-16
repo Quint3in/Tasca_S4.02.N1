@@ -1,11 +1,9 @@
 package cat.itacademy.s04.t02.n01.fruit_api_h2.models;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
+import cat.itacademy.s04.t02.n02.fruit.models.Provider;
 
 @Entity
 public class Fruit {
@@ -19,23 +17,30 @@ public class Fruit {
     @Positive(message = "Fruit weight must be positive")
     private int weightInKilos;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "provider_id", nullable = false)
+    private Provider provider;
+
     public Fruit() {
     }
 
-    public Fruit(String name, int weightInKilos) {
+    public Fruit(String name, int weightInKilos, Provider provider) {
         this.name = name;
         this.weightInKilos = weightInKilos;
+        this.provider = provider;
     }
 
-    public Fruit(Long id, String name, int weightInKilos) {
+    public Fruit(Long id, String name, int weightInKilos, Provider provider) {
         this.id = id;
         this.name = name;
         this.weightInKilos = weightInKilos;
+        this.provider = provider;
     }
 
     public Long getId() {
         return id;
     }
+
     public String getName() {
         return name;
     }
@@ -50,5 +55,17 @@ public class Fruit {
 
     public void setWeightInKilos(int weightInKilos) {
         this.weightInKilos = weightInKilos;
+    }
+
+    public Provider getProvider() {
+        return provider;
+    }
+
+    public void setProvider(Provider provider) {
+        this.provider = provider;
+    }
+
+    public void setId(long l) {
+        this.id=l;
     }
 }

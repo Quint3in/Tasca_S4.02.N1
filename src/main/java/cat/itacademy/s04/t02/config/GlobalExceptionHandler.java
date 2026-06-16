@@ -1,6 +1,9 @@
-package cat.itacademy.s04.t02.n01.fruit_api_h2.exceptions;
+package cat.itacademy.s04.t02.config;
 
 import cat.itacademy.s04.t02.n01.fruit_api_h2.dtos.ErrorResponse;
+import cat.itacademy.s04.t02.n01.fruit_api_h2.exceptions.FruitNotFoundException;
+import cat.itacademy.s04.t02.n01.fruit_api_h2.exceptions.FruitValidationException;
+import cat.itacademy.s04.t02.n02.fruit.exceptions.ProviderNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,6 +55,32 @@ public class GlobalExceptionHandler {
     ) {
         return buildErrorResponse(
                 HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(ProviderNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleProviderNotFoundException(
+            ProviderNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<ErrorResponse> handleRuntimeException(
+            RuntimeException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
                 exception.getMessage(),
                 request.getRequestURI(),
                 null

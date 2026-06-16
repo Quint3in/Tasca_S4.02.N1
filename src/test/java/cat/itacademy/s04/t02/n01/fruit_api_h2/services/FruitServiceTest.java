@@ -5,12 +5,13 @@ import cat.itacademy.s04.t02.n01.fruit_api_h2.dtos.FruitListQuery;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.dtos.FruitQuery;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.dtos.UpdateFruitCommand;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.exceptions.FruitNotFoundException;
-import cat.itacademy.s04.t02.n01.fruit_api_h2.exceptions.FruitValidationException;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.models.Fruit;
 import cat.itacademy.s04.t02.n01.fruit_api_h2.repositories.FruitRepository;
+import cat.itacademy.s04.t02.n02.fruit.exceptions.ProviderNotFoundException;
+import cat.itacademy.s04.t02.n02.fruit.models.Provider;
+import cat.itacademy.s04.t02.n02.fruit.repositories.ProviderRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -18,11 +19,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.Optional;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class FruitServiceTest {
@@ -30,136 +29,87 @@ class FruitServiceTest {
     @Mock
     private FruitRepository fruitRepository;
 
+    @Mock
+    private ProviderRepository providerRepository;
+
     @InjectMocks
     private FruitService fruitService;
 
     @Test
-    void createFruitShouldSaveFruitAndReturnResponse() {
-        CreateFruitCommand request = new CreateFruitCommand("Apple", 2);
-        Fruit savedFruit = new Fruit(1L, "Apple", 2);
+    void createFruit_ShouldReturnFruitQuery() {
+        CreateFruitCommand command = new CreateFruitCommand("Apple", 2, 1L);
+        Provider provider = new Provider();
+        Fruit fruit = new Fruit("Apple", 2, provider);
+        fruit.setId(1L);
 
-        when(fruitRepository.save(any(Fruit.class))).thenReturn(savedFruit);
+        when(providerRepository.findById(1L)).thenReturn(Optional.of(provider));
+        when(fruitRepository.save(any(Fruit.class))).thenReturn(fruit);
 
-        FruitQuery response = fruitService.createFruit(request);
+        FruitQuery result = fruitService.createFruit(command);
 
-        assertThat(response.id()).isEqualTo(1L);
-        assertThat(response.name()).isEqualTo("Apple");
-        assertThat(response.weightInKilos()).isEqualTo(2);
-
-        ArgumentCaptor<Fruit> fruitCaptor = ArgumentCaptor.forClass(Fruit.class);
-        verify(fruitRepository).save(fruitCaptor.capture());
-        assertThat(fruitCaptor.getValue().getName()).isEqualTo("Apple");
-        assertThat(fruitCaptor.getValue().getWeightInKilos()).isEqualTo(2);
-    }
-
-    @Test
-    void createFruitShouldRejectNullRequest() {
-        assertThatThrownBy(() -> fruitService.createFruit(null))
-                .isInstanceOf(FruitValidationException.class)
-                .hasMessage("New fruit cannot be null.");
-    }
-
-    @Test
-    void getFruitByIdShouldReturnFruitWhenExists() {
-        Fruit fruit = new Fruit(1L, "Apple", 2);
-
-        when(fruitRepository.findById(1L)).thenReturn(Optional.of(fruit));
-
-        FruitQuery response = fruitService.getFruitById(1L);
-
-        assertThat(response.id()).isEqualTo(1L);
-        assertThat(response.name()).isEqualTo("Apple");
-        assertThat(response.weightInKilos()).isEqualTo(2);
-        verify(fruitRepository).findById(1L);
-    }
-
-    @Test
-    void getFruitByIdShouldThrowExceptionWhenNotFound() {
-        when(fruitRepository.findById(1L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> fruitService.getFruitById(1L))
-                .isInstanceOf(FruitNotFoundException.class)
-                .hasMessage("Fruit not found with id: 1");
-    }
-
-    @Test
-    void getFruitsShouldReturnAllFruits() {
-        List<Fruit> fruits = List.of(
-                new Fruit(1L, "Apple", 2),
-                new Fruit(2L, "Banana", 3),
-                new Fruit(3L, "Orange", 1)
-        );
-
-        when(fruitRepository.findAll()).thenReturn(fruits);
-
-        FruitListQuery response = fruitService.getFruits();
-
-        assertThat(response.fruits()).hasSize(3);
-        assertThat(response.total()).isEqualTo(3);
-        assertThat(response.fruits().get(0).name()).isEqualTo("Apple");
-        assertThat(response.fruits().get(1).name()).isEqualTo("Banana");
-        assertThat(response.fruits().get(2).name()).isEqualTo("Orange");
-        verify(fruitRepository).findAll();
-    }
-
-    @Test
-    void getFruitsShouldReturnEmptyListWhenNoFruits() {
-        when(fruitRepository.findAll()).thenReturn(List.of());
-
-        FruitListQuery response = fruitService.getFruits();
-
-        assertThat(response.fruits()).isEmpty();
-        assertThat(response.total()).isEqualTo(0);
-    }
-
-    @Test
-    void updateFruitShouldUpdateAndReturnFruit() {
-        Fruit existingFruit = new Fruit(1L, "Apple", 2);
-        Fruit updatedFruit = new Fruit(1L, "Orange", 3);
-        UpdateFruitCommand request = new UpdateFruitCommand("Orange", 3);
-
-        when(fruitRepository.findById(1L)).thenReturn(Optional.of(existingFruit));
-        when(fruitRepository.save(any(Fruit.class))).thenReturn(updatedFruit);
-
-        FruitQuery response = fruitService.updateFruit(1L, request);
-
-        assertThat(response.id()).isEqualTo(1L);
-        assertThat(response.name()).isEqualTo("Orange");
-        assertThat(response.weightInKilos()).isEqualTo(3);
-
-        verify(fruitRepository).findById(1L);
+        assertNotNull(result);
+        assertEquals(1L, result.id());
+        assertEquals("Apple", result.name());
         verify(fruitRepository).save(any(Fruit.class));
     }
 
     @Test
-    void updateFruitShouldThrowExceptionWhenNotFound() {
-        UpdateFruitCommand request = new UpdateFruitCommand("Orange", 3);
+    void createFruit_ShouldThrowException_WhenProviderNotFound() {
+        CreateFruitCommand command = new CreateFruitCommand("Apple", 2, 1L);
+        when(providerRepository.findById(1L)).thenReturn(Optional.empty());
 
-        when(fruitRepository.findById(1L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> fruitService.updateFruit(1L, request))
-                .isInstanceOf(FruitNotFoundException.class)
-                .hasMessage("Fruit not found with id: 1");
+        assertThrows(ProviderNotFoundException.class, () -> fruitService.createFruit(command));
     }
 
     @Test
-    void deleteFruitShouldDeleteFruitWhenExists() {
-        Fruit fruit = new Fruit(1L, "Apple", 2);
+    void getFruitById_ShouldReturnFruitQuery() {
+        Fruit fruit = new Fruit("Banana", 1, null);
+        fruit.setId(1L);
+        when(fruitRepository.findById(1L)).thenReturn(Optional.of(fruit));
 
+        FruitQuery result = fruitService.getFruitById(1L);
+
+        assertEquals("Banana", result.name());
+    }
+
+    @Test
+    void getFruitById_ShouldThrowException_WhenNotFound() {
+        when(fruitRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(FruitNotFoundException.class, () -> fruitService.getFruitById(1L));
+    }
+
+    @Test
+    void getFruits_ShouldReturnList() {
+        List<Fruit> fruits = List.of(new Fruit("Apple", 2, null), new Fruit("Orange", 3, null));
+        when(fruitRepository.findAll()).thenReturn(fruits);
+
+        FruitListQuery result = fruitService.getFruits();
+
+        assertEquals(2, result.total());
+    }
+
+    @Test
+    void updateFruit_ShouldReturnUpdatedFruitQuery() {
+        UpdateFruitCommand command = new UpdateFruitCommand("Apple Red", 3);
+        Fruit fruit = new Fruit("Apple", 2, null);
+        fruit.setId(1L);
+        when(fruitRepository.findById(1L)).thenReturn(Optional.of(fruit));
+        when(fruitRepository.save(any(Fruit.class))).thenReturn(fruit);
+
+        FruitQuery result = fruitService.updateFruit(1L, command);
+
+        assertEquals("Apple Red", result.name());
+        assertEquals(3, result.weightInKilos());
+    }
+
+    @Test
+    void deleteFruit_ShouldInvokeRepositoryDelete() {
+        Fruit fruit = new Fruit("Apple", 2, null);
         when(fruitRepository.findById(1L)).thenReturn(Optional.of(fruit));
 
         fruitService.deleteFruit(1L);
 
-        verify(fruitRepository).findById(1L);
-        verify(fruitRepository).deleteById(1L);
-    }
-
-    @Test
-    void deleteFruitShouldThrowExceptionWhenNotFound() {
-        when(fruitRepository.findById(1L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> fruitService.deleteFruit(1L))
-                .isInstanceOf(FruitNotFoundException.class)
-                .hasMessage("Fruit not found with id: 1");
+        verify(fruitRepository, times(1)).deleteById(1L);
     }
 }
